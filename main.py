@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import argparse
+import sys
 from pathlib import Path
 from model.catalog import Catalog
 from source.source import Source
@@ -15,19 +16,28 @@ def create_catalog(gh_token=None, source_filter=None):
 
     catalog = Catalog()
 
-    for s in Source.list_sources(gh_token):
-        if source_filter and source_filter not in s.name():
-            continue
-        try:
-            print(f"[+] Retrieving extensions from {s}...")
-            for e in s.list_extensions():
-                catalog.add_extension(e)
-        except Exception as e:
-            print(f"[!] Could not retrieve extensions for {s}")
-            print(e)
-        print("\n\n")
+    interrupted = False
+    try:
+        for s in Source.list_sources(gh_token):
+            if source_filter and source_filter not in s.name():
+                continue
+            try:
+                print(f"[+] Retrieving extensions from {s}...")
+                for e in s.list_extensions():
+                    catalog.add_extension(e)
+            except Exception as e:
+                print(f"[!] Could not retrieve extensions for {s}")
+                print(e)
+            print("\n\n")
+    except KeyboardInterrupt:
+        interrupted = True
+        print("\n[!] Interrupted! Saving the catalog collected so far...")
+    finally:
+        catalog.write_to_file(catalog_file)
+        print(f"[+] Catalog written to {catalog_file}")
 
-    catalog.write_to_file(catalog_file)
+    if interrupted:
+        sys.exit(130)
 
 
 def main():
