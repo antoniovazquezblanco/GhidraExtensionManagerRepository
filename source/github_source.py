@@ -6,7 +6,9 @@ import zipfile
 import requests
 from typing import Generator
 from github import Auth, Github
+from github.GitRelease import GitRelease
 from github.GitReleaseAsset import GitReleaseAsset
+from github.Repository import Repository
 from source.source import Source
 from source.extension_parser import parse_info
 from model.extension import Extension
@@ -181,10 +183,12 @@ class GithubSource(Source):
         self._repo = repo
         self._asset_name_suffix = ".zip"
 
-    def _get_latest_release_assets(self) -> GitReleaseAsset:
-        repo = self._gh.get_repo(self._repo)
+    def _get_latest_release(self, repo: Repository) -> GitRelease:
         release = repo.get_latest_release()
         print(f"[+] Found release with title '{release.title}'")
+        return release
+
+    def _get_release_assets(self, release: GitRelease) -> list[GitReleaseAsset]:
         # Filter out the non-zip assets...
         assets = [
             asset
@@ -222,7 +226,9 @@ class GithubSource(Source):
 
     def list_extensions(self) -> list[Extension]:
         extensions = []
-        assets = self._get_latest_release_assets()
+        repo = self._gh.get_repo(self._repo)
+        release = self._get_latest_release(repo)
+        assets = self._get_release_assets(release)
         for asset in assets:
             extensions.append(self._get_extension_version_from_asset(asset))
         if not extensions or len(extensions) == 0:
