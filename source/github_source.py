@@ -224,6 +224,7 @@ class GithubSource(Source):
             ExtensionVersion(
                 extension_version=release.tag_name,
                 ghidra_version=props["version"],
+                is_prerelease=release.prerelease,
                 url=asset.browser_download_url,
             )
         )

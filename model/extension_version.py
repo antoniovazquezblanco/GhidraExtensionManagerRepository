@@ -5,12 +5,13 @@ import json
 
 
 class ExtensionVersion:
-    def __init__(self, extension_version, ghidra_version, url):
+    def __init__(self, extension_version, ghidra_version, is_prerelease, url):
         # Internal format version to keep readers compatible whenever the format changes.
         # If a field of this class changes, changing the encoder, it should be bumped.
         self._fmt_version = 0
         self._extension_version = extension_version
         self._ghidra_version = ghidra_version
+        self._is_prerelease = is_prerelease
         self._url = url
 
     def _key(self):
