@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import hashlib
 import io
 import zipfile
 import requests
@@ -226,6 +227,7 @@ class GithubSource(Source):
                 ghidra_version=props["version"],
                 is_prerelease=release.prerelease,
                 url=asset.browser_download_url,
+                sha256=hashlib.sha256(content).hexdigest(),
             )
         )
         print(f"[+] Found version for Ghidra {props['version']}")
