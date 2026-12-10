@@ -8,7 +8,7 @@ class ExtensionVersion:
     def __init__(self, extension_version, ghidra_version, is_prerelease, url, sha256):
         # Internal format version to keep readers compatible whenever the format changes.
         # If a field of this class changes, changing the encoder, it should be bumped.
-        self._fmt_version = 0
+        self._fmt_version = 1
         self._extension_version = extension_version
         self._ghidra_version = ghidra_version
         self._is_prerelease = is_prerelease
@@ -37,5 +37,11 @@ class ExtensionVersion:
 class ExtensionVersionEncoder(json.JSONEncoder):
     def default(self, o):
         if isinstance(o, ExtensionVersion):
-            return {"version": o._ghidra_version, "url": o._url}
+            return {
+                "extension_version": o._extension_version,
+                "ghidra_version": o._ghidra_version,
+                "is_prerelease": o._is_prerelease,
+                "url": o._url,
+                "sha256": o._sha256,
+            }
         return super().default(o)
