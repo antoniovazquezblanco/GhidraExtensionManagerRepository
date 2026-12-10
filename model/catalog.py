@@ -11,7 +11,7 @@ class Catalog:
     def __init__(self, date=datetime.datetime.now()):
         # Internal format version to keep readers compatible whenever the format changes.
         # If a field of this class changes, changing the encoder, it should be bumped.
-        self._fmt_version = 0
+        self._fmt_version = 1
         self._date = date
         self._extensions = []
 

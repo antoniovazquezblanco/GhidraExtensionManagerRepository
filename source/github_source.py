@@ -1,12 +1,15 @@
 #!/usr/bin/env python
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import hashlib
 import io
 import zipfile
 import requests
 from typing import Generator
 from github import Auth, Github
+from github.GitRelease import GitRelease
 from github.GitReleaseAsset import GitReleaseAsset
+from github.Repository import Repository
 from source.source import Source
 from source.extension_parser import parse_info
 from model.extension import Extension
@@ -181,10 +184,12 @@ class GithubSource(Source):
         self._repo = repo
         self._asset_name_suffix = ".zip"
 
-    def _get_latest_release_assets(self) -> GitReleaseAsset:
-        repo = self._gh.get_repo(self._repo)
+    def _get_latest_release(self, repo: Repository) -> GitRelease:
         release = repo.get_latest_release()
         print(f"[+] Found release with title '{release.title}'")
+        return release
+
+    def _get_release_assets(self, release: GitRelease) -> list[GitReleaseAsset]:
         # Filter out the non-zip assets...
         assets = [
             asset
@@ -193,36 +198,51 @@ class GithubSource(Source):
         ]
         return assets
 
-    def _get_props_from_asset(self, asset) -> dict:
+    def _download_asset(self, asset: GitReleaseAsset) -> bytes:
         r = requests.get(asset.browser_download_url)
-        z = zipfile.ZipFile(io.BytesIO(r.content))
+        return r.content
+
+    def _get_props_from_zip(self, content: bytes) -> dict:
+        z = zipfile.ZipFile(io.BytesIO(content))
         props = parse_info(z)
         return props
 
     def _get_extension_version_from_asset(
-        self, asset: GitReleaseAsset
+        self, repo: Repository, release: GitRelease, asset: GitReleaseAsset
     ) -> Extension | None:
         print(f"[+] Processing asset '{asset.name}'")
-        props = self._get_props_from_asset(asset)
+        content = self._download_asset(asset)
+        props = self._get_props_from_zip(content)
         # Parse extension info
         extension = Extension(
             name=props["name"],
             description=props["description"],
             author=props["author"],
             created_on=props["createdOn"],
+            repository=repo.html_url,
         )
         # Add found version
         extension.add_version(
-            ExtensionVersion(version=props["version"], url=asset.browser_download_url)
+            ExtensionVersion(
+                extension_version=release.tag_name,
+                ghidra_version=props["version"],
+                is_prerelease=release.prerelease,
+                url=asset.browser_download_url,
+                sha256=hashlib.sha256(content).hexdigest(),
+            )
         )
         print(f"[+] Found version for Ghidra {props['version']}")
         return extension
 
     def list_extensions(self) -> list[Extension]:
         extensions = []
-        assets = self._get_latest_release_assets()
+        repo = self._gh.get_repo(self._repo)
+        release = self._get_latest_release(repo)
+        assets = self._get_release_assets(release)
         for asset in assets:
-            extensions.append(self._get_extension_version_from_asset(asset))
+            extensions.append(
+                self._get_extension_version_from_asset(repo, release, asset)
+            )
         if not extensions or len(extensions) == 0:
             print("[!] Could not locate a valid asset for this extension...")
         return extensions
