@@ -213,7 +213,9 @@ class GithubSource(Source):
         )
         # Add found version
         extension.add_version(
-            ExtensionVersion(version=props["version"], url=asset.browser_download_url)
+            ExtensionVersion(
+                ghidra_version=props["version"], url=asset.browser_download_url
+            )
         )
         print(f"[+] Found version for Ghidra {props['version']}")
         return extension
