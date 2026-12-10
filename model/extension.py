@@ -5,7 +5,9 @@ from model.extension_version import ExtensionVersion, ExtensionVersionEncoder
 
 
 class Extension:
-    def __init__(self, name, description=None, author=None, created_on=None):
+    def __init__(
+        self, name, description=None, author=None, created_on=None, repository=None
+    ):
         # Internal format version to keep readers compatible whenever the format changes.
         # If a field of this class changes, changing the encoder, it should be bumped.
         self._fmt_version = 0
@@ -13,6 +15,7 @@ class Extension:
         self._description = description
         self._author = author
         self._created_on = created_on
+        self._repository = repository
         self._versions = []
 
     def add_version(self, version: ExtensionVersion):
