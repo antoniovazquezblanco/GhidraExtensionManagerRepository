@@ -207,7 +207,7 @@ class GithubSource(Source):
         return props
 
     def _get_extension_version_from_asset(
-        self, asset: GitReleaseAsset
+        self, release: GitRelease, asset: GitReleaseAsset
     ) -> Extension | None:
         print(f"[+] Processing asset '{asset.name}'")
         content = self._download_asset(asset)
@@ -222,7 +222,9 @@ class GithubSource(Source):
         # Add found version
         extension.add_version(
             ExtensionVersion(
-                ghidra_version=props["version"], url=asset.browser_download_url
+                extension_version=release.tag_name,
+                ghidra_version=props["version"],
+                url=asset.browser_download_url,
             )
         )
         print(f"[+] Found version for Ghidra {props['version']}")
@@ -234,7 +236,7 @@ class GithubSource(Source):
         release = self._get_latest_release(repo)
         assets = self._get_release_assets(release)
         for asset in assets:
-            extensions.append(self._get_extension_version_from_asset(asset))
+            extensions.append(self._get_extension_version_from_asset(release, asset))
         if not extensions or len(extensions) == 0:
             print("[!] Could not locate a valid asset for this extension...")
         return extensions
