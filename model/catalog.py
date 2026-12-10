@@ -37,7 +37,9 @@ class CatalogEncoder(ExtensionEncoder):
         if isinstance(o, Catalog):
             return {
                 "version": o._fmt_version,
-                "date": o._date.isoformat(),
+                # Readers take the fraction of a second as milliseconds: always
+                # emit it, with exactly three digits.
+                "date": o._date.isoformat(timespec="milliseconds"),
                 "extensions": o._extensions,
             }
         return super().default(o)
