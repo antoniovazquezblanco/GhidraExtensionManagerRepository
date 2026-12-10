@@ -197,9 +197,12 @@ class GithubSource(Source):
         ]
         return assets
 
-    def _get_props_from_asset(self, asset) -> dict:
+    def _download_asset(self, asset: GitReleaseAsset) -> bytes:
         r = requests.get(asset.browser_download_url)
-        z = zipfile.ZipFile(io.BytesIO(r.content))
+        return r.content
+
+    def _get_props_from_zip(self, content: bytes) -> dict:
+        z = zipfile.ZipFile(io.BytesIO(content))
         props = parse_info(z)
         return props
 
@@ -207,7 +210,8 @@ class GithubSource(Source):
         self, asset: GitReleaseAsset
     ) -> Extension | None:
         print(f"[+] Processing asset '{asset.name}'")
-        props = self._get_props_from_asset(asset)
+        content = self._download_asset(asset)
+        props = self._get_props_from_zip(content)
         # Parse extension info
         extension = Extension(
             name=props["name"],
